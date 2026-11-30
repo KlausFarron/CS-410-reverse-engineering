@@ -1,7 +1,18 @@
 # CS-410-reverse-engineering
 
-**SNHU Investments: Enhancement Two (Algorithms and Data Structures)**
+## About the Original Project
+This project comes from CS 410: Reverse Software Engineering. In the course, I was given a compiled program without its original source code. I analyzed the program's assembly code to understand how it worked, then rebuilt it in C++. I also reviewed it for security vulnerabilities.
 
-- `original/Source.cpp`: the CS 410 version, with client data stored in separate variables.
-- `enhanced/Source.cpp`: the enhanced version, using a Client structure and an unordered_map keyed by client ID, with add, delete, and search features.
-- The zip files contain the full Visual Studio projects.
+The program lets an authorized user log in, view a list of clients, and change each client's service type.
+
+## Enhancement Two: Algorithms and Data Structures
+As part of my CS 499 Capstone, I enhanced this program to improve how it stores and manages client data.
+
+- `original/Source.cpp`: the CS 410 version. Client names and service types were stored in separate hard-coded variables, which made the program difficult to expand.
+- `enhanced/Source.cpp`: the enhanced version. Clients are stored in a `Client` structure inside an `unordered_map` keyed by client ID, allowing fast lookup by ID. I also added features to add, delete, and search for clients by name.
+
+The zip files contain the full Visual Studio projects for both versions.
+
+## Known Limitations
+- Client data is stored only in memory and is lost when the program closes.
+- The login password is still hard-coded, a security issue identified in CS 410 that is outside the scope of this enhancement.
