@@ -10,9 +10,11 @@ As part of my CS 499 Capstone, I enhanced this program to improve how it stores 
 
 - `original/Source.cpp`: the CS 410 version. Client names and service types were stored in separate hard-coded variables, which made the program difficult to expand.
 - `enhanced/Source.cpp`: the enhanced version. Clients are stored in a `Client` structure inside an `unordered_map` keyed by client ID, allowing fast lookup by ID. I also added features to add, delete, and search for clients by name.
+- - **Saving clients:** based on instructor feedback, clients are now saved to a text file after every add, change, and delete.
+  - If the file does not exist yet, the program starts with five default clients. The file also stores the next client ID, so IDs of deleted clients are never reused.
 
 The zip files contain the full Visual Studio projects for both versions.
 
 ## Known Limitations
-- Client data is stored only in memory and is lost when the program closes.
 - The login password is still hard-coded, a security issue identified in CS 410 that is outside the scope of this enhancement.
+- The client file is plain text and is not encrypted, so anyone with access to the computer can read it.
