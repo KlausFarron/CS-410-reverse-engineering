@@ -5,6 +5,7 @@
 #include <vector>           // For holding client IDs while sorting
 #include <algorithm>        // For sort()
 #include <cctype>           // For isalpha() and tolower()
+#include <fstream>          // For saving and loading clients in a file
 
 using namespace std;
 
@@ -17,6 +18,7 @@ struct Client {
     int service; // 1 = Brokerage, 2 = Retirement
 };
 
+// These starting clients are replaced by the saved clients when the file exists
 // Stores all clients, keyed by client ID
 unordered_map<int, Client> clients = {
     {1, {"Bob Jones", 1}},
@@ -36,6 +38,9 @@ const int MAX_NAME_LENGTH = 50;
 // Makes changing exit option easier
 const int EXIT_OPTION = 6;
 
+// File where clients are saved between runs
+const string CLIENT_FILE = "clients.txt";
+
 // Values used by the menu and client updates
 int answer = 0;
 int choice = 0;
@@ -52,6 +57,8 @@ int GetClientId();
 void DeleteClient();
 void SearchClients();
 string ToLower(string text);
+void LoadClients();
+void SaveClients();
 
 // main function
 int main() {
@@ -85,6 +92,8 @@ int main() {
         }
     } while (answer != 1);
 
+    // Load the saved clients after a successful login
+    LoadClients();
 
     // Repeat the menu until the user selects the exit option
     do {
@@ -237,7 +246,10 @@ void ChangeCustomerChoice() {
     // Update the selected client's service
     it->second.service = newservice; // it->second is the Client
     cout << it->second.name << " is now set to option " << newservice << ".\n";
+
+    SaveClients();
 }
+
 
 // Function to read and check a service choice
 // Returns the service number, or 0 if the input is invalid
@@ -323,6 +335,8 @@ void AddClient() {
     nextClientId++;
 
     cout << name << " was added as client number " << newId << ".\n";
+
+    SaveClients();
 }
 
 // Function to read a client number and check that the client exists
@@ -382,6 +396,8 @@ void DeleteClient() {
     clients.erase(id);
 
     cout << deletedName << " (client number " << id << ") was deleted.\n";
+
+    SaveClients();
 }
 
 // Function to return a lowercase copy of the text
@@ -435,5 +451,98 @@ void SearchClients() {
     for (int id : matches) {
         cout << id << ". " << clients[id].name
             << " selected option " << clients[id].service << endl;
+    }
+}
+
+
+// Function to load clients from the client file
+// Keeps the starting clients if the file does not exist yet (e.g., the first run)
+void LoadClients() {
+    ifstream file(CLIENT_FILE);
+    if (!file) {
+        cout << "No saved clients found. Starting with the default clients.\n";
+        return;
+    }
+
+    // First line: the next client ID
+    int savedNextId = 0;
+    if (!(file >> savedNextId)) {
+        cout << "The client file could not be read. Starting with the default clients.\n";
+        return;
+    }
+
+    unordered_map<int, Client> loaded; // Clients read from the file
+    int highestId = 0;
+    int skipped = 0;
+    int id = 0;
+    int service = 0;
+    string name;
+
+    // Every other line: client ID, service, then the name
+    while (file >> id >> service) {
+        getline(file, name); // Reads the rest of the line, including spaces in the name
+
+        // Remove the space before the name and a Windows line ending if there is one
+        if (!name.empty() && name[0] == ' ') {
+            name.erase(0, 1);
+        }
+        if (!name.empty() && name.back() == '\r') {
+            name.pop_back();
+        }
+
+        // Skip lines with invalid data (e.g., the file was edited by hand)
+        if (id < 1 || service < 1 || service > 2 ||
+            name.find_first_not_of(" \t") == string::npos ||
+            name.length() > MAX_NAME_LENGTH ||
+            loaded.find(id) != loaded.end()) {
+            skipped++;
+            continue;
+        }
+
+        loaded[id] = { name, service };
+        if (id > highestId) {
+            highestId = id;
+        }
+    }
+
+    clients = loaded;
+
+    // Makes sure a new client never reuses an ID, even if the saved number is wrong
+    nextClientId = savedNextId;
+    if (highestId + 1 > nextClientId) {
+        nextClientId = highestId + 1;
+    }
+
+    cout << "Loaded " << clients.size() << " client(s) from " << CLIENT_FILE << ".\n";
+    if (skipped > 0) {
+        cout << "Skipped " << skipped << " invalid line(s) in " << CLIENT_FILE << ".\n";
+    }
+}
+
+// Function to save all clients to the client file
+// Called after every add, change, and delete so no changes are lost
+void SaveClients() {
+    ofstream file(CLIENT_FILE);
+    if (!file) {
+        cout << "Warning: Changes could not be saved to " << CLIENT_FILE << ".\n";
+        return;
+    }
+
+    // First line: the next client ID, so deleted IDs are not reused after a restart
+    file << nextClientId << "\n";
+
+    // Save the clients in ID order so the file is easy to read
+    vector<int> ids;
+    for (const auto& entry : clients) {
+        ids.push_back(entry.first);
+    }
+    sort(ids.begin(), ids.end());
+
+    for (int id : ids) {
+        file << id << " " << clients[id].service << " " << clients[id].name << "\n";
+    }
+
+    if (!file) {
+        cout << "Warning: Changes could not be saved to " << CLIENT_FILE << ".\n";
     }
 }
