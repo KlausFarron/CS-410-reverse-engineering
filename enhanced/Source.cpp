@@ -1,16 +1,25 @@
 #include <iostream>
 #include <string>
 #include <limits>           // For discarding invalid input from the input stream
-#include <unordered_map>    // For storing clients by client ID
+#include <unordered_map>    // For storing clients by client ID and users by username
 #include <vector>           // For holding client IDs while sorting
 #include <algorithm>        // For sort()
 #include <cctype>           // For isalpha() and tolower()
-#include <fstream>          // For saving and loading clients in a file
+#include <fstream>          // For saving and loading clients and users in files
 
 using namespace std;
 
 // Uses string instead of a fixed-size char array to prevent buffer overflows
 string username;
+
+// Stores every user's password, keyed by username
+unordered_map<string, string> users;
+
+// File where usernames and passwords are saved
+const string USER_FILE = "users.txt";
+
+// Minimum length allowed for a password
+const int MIN_PASSWORD_LENGTH = 8;
 
 // Structure to hold one client's information
 struct Client {
@@ -59,6 +68,7 @@ void SearchClients();
 string ToLower(string text);
 void LoadClients();
 void SaveClients();
+void LoadUsers();
 
 // main function
 int main() {
@@ -66,6 +76,15 @@ int main() {
     cout << "Created by Aleksandr Donovan for 410 software engineering, enhanced for CS 499 capstone." << endl;
 
     cout << "Hello, welcome to the SNHU Investments.\n";
+
+    // Load the usernames and passwords before anyone can log in
+    LoadUsers();
+
+    // Stop the program if there are no users to log in with
+    if (users.empty()) {
+        cout << "No users found. Add a username and password to " << USER_FILE << ".\n";
+        return 1;
+    }
 
     // Limit failed login attempts to three to slow down password guessing
     int attempts = 0;
@@ -83,7 +102,7 @@ int main() {
             attempts++;
 
             if (attempts < maxAttempts) {
-                cout << "Invalid Password. Please try again\n";
+                cout << "Invalid username or password. Please try again\n";
             }
             else {
                 cout << "Maximum login attempts reached. Access denied.\n";
@@ -163,7 +182,6 @@ int main() {
 // Function to check user permissions
 int CheckUserPermissionAccess() {
     string password = "";
-    int result = 0;
 
     cout << "Enter your username:\n";
     if (!(cin >> username)) {
@@ -181,14 +199,14 @@ int CheckUserPermissionAccess() {
         return 0;
     }
 
-    // Known limitation: The password is hard-coded and uses short, predictable sequence is easy to guess
-    //                   The username is collected but never verified
-    // Recommended fix: Secure authentication system that requires stronger passwords.
-    // A stronger password would reduce guessing risks but does not fix the underlining vulnerability 
-    // compare returns 0 when the password matches
-    result = password.compare("123");
-
-    if (result == 0) {
+    // Check 1: The username must exist in the users map
+    auto it = users.find(username);
+    if (it == users.end()) {
+        return 2;
+    }
+    
+    // Check 2: The password must match the saved password for that username
+    if (password == it->second) {
         return 1;
     }
     else {
@@ -544,5 +562,33 @@ void SaveClients() {
 
     if (!file) {
         cout << "Warning: Changes could not be saved to " << CLIENT_FILE << ".\n";
+    }
+}
+
+// Function to load usernames and passwords from the user file
+void LoadUsers() {
+    ifstream file(USER_FILE);
+    if (!file) {
+        return;
+    }
+
+    string name;
+    string password;
+    int skipped = 0;
+    
+    // Each line: username, then password
+    while (file >> name >> password) {
+        // Skip lines with invalid data
+        if (name.length() > 19 ||
+            password.length() < MIN_PASSWORD_LENGTH) {
+            skipped++;
+            continue;
+        }
+        
+        users[name] = password;
+    }
+    
+    if (skipped > 0) {
+        cout << "Skipped " << skipped << " invalid line(s) in " << USER_FILE << ".\n";
     }
 }
